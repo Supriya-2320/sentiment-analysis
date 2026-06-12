@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction History</title>
+    <style>
+        :root {
+            --bg-1: #eff6ff;
+            --bg-2: #f8fafc;
+            --card: rgba(255, 255, 255, 0.88);
+            --card-strong: #ffffff;
+            --ink: #0f172a;
+            --muted: #475569;
+            --accent: #2563eb;
+            --line: #dbe7f3;
+            --shadow: 0 24px 60px rgba(37, 99, 235, 0.12);
+            --shadow-soft: 0 14px 34px rgba(15, 23, 42, 0.08);
+            --positive-bg: #dcfce7;
+            --positive-ink: #166534;
+            --negative-bg: #fee2e2;
+            --negative-ink: #991b1b;
+            --neutral-bg: #fef3c7;
+            --neutral-ink: #92400e;
+            
+            --th-bg: #eef4ff;
+            --tr-hover: #f8fbff;
+        }
+
+        body.dark-mode {
+            --bg-1: #0f172a;
+            --bg-2: #111827;
+            --card: rgba(15, 23, 42, 0.88);
+            --card-strong: #172033;
+            --ink: #e5eefc;
+            --muted: #b2c0d8;
+            --line: #273449;
+            --shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+            --shadow-soft: 0 14px 34px rgba(2, 6, 23, 0.28);
+            
+            --th-bg: #1e293b;
+            --tr-hover: rgba(37, 99, 235, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(96, 165, 250, 0.35) 0, transparent 28%),
+                radial-gradient(circle at bottom right, rgba(45, 212, 191, 0.18) 0, transparent 24%),
+                linear-gradient(135deg, var(--bg-1), var(--bg-2));
+            color: var(--ink);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .card {
+            width: min(980px, 100%);
+            margin: 0 auto;
+            background: var(--card);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            padding: 36px;
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2rem, 3vw, 2.8rem);
+        }
+
+        p {
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .nav {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        a {
+            display: inline-block;
+            color: var(--accent);
+            font-weight: 700;
+            text-decoration: none;
+            background: rgba(37, 99, 235, 0.08);
+            border: 1px solid rgba(37, 99, 235, 0.12);
+            padding: 11px 15px;
+            border-radius: 999px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        a:hover {
+            transform: translateY(-1px);
+            background: rgba(37, 99, 235, 0.12);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.14);
+        }
+
+        .theme-toggle {
+            margin-left: auto;
+        }
+
+        .danger-button {
+            padding: 11px 16px;
+            border-radius: 999px;
+            border: none;
+            background: #ef4444;
+            color: white;
+            font-weight: 700;
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+            outline: none;
+        }
+
+        .danger-button:hover, .danger-button:focus, .danger-button:active {
+            transform: translateY(-1px);
+            background: #dc2626;
+            box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+            color: white;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 14px;
+            margin: 18px 0 8px;
+        }
+
+        .filters input,
+        .filters select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            font: inherit;
+            background: var(--card-strong);
+            color: var(--ink);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            background: var(--card-strong);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: var(--shadow-soft);
+        }
+
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--line);
+            vertical-align: top;
+        }
+
+        th {
+            background: var(--th-bg);
+        }
+
+        tbody tr:hover {
+            background: var(--tr-hover);
+            transition: background 0.2s ease;
+        }
+
+        .serial {
+            width: 72px;
+            text-align: center;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .username {
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .timestamp {
+            color: var(--muted);
+            white-space: nowrap;
+            font-size: 0.95rem;
+        }
+
+        .sentiment {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .sentiment-positive {
+            background: var(--positive-bg);
+            color: var(--positive-ink);
+        }
+
+        .sentiment-negative {
+            background: var(--negative-bg);
+            color: var(--negative-ink);
+        }
+
+        .sentiment-neutral {
+            background: var(--neutral-bg);
+            color: var(--neutral-ink);
+        }
+
+        .empty {
+            padding: 20px;
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            background: rgba(37, 99, 235, 0.05);
+            box-shadow: var(--shadow-soft);
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="nav">
+            <a href="/">Back to Home</a>
+            <a href="/dashboard">View Dashboard</a>
+            <a href="#" class="theme-toggle" id="themeToggle">Dark Mode</a>
+            <form method="post" action="/history/clear" onsubmit="return confirm('Are you sure you want to clear all stored prediction data?');">
+                <button type="submit" class="danger-button">Clear History Data</button>
+            </form>
+        </div>
+        <h1>Stored Prediction History</h1>
+        <p>This page shows all comments stored in the SQLite database along with predicted sentiment and confidence score.</p>
+
+        {% if predictions %}
+        <div class="filters">
+            <input id="historySearch" type="text" placeholder="Search by comment, username, or timestamp">
+            <select id="sentimentFilter">
+                <option value="">All Sentiments</option>
+                <option value="positive">Positive</option>
+                <option value="negative">Negative</option>
+                <option value="neutral">Neutral</option>
+            </select>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th class="serial">S.No</th>
+                    <th>Comment</th>
+                    <th>Username</th>
+                    <th>Timestamp</th>
+                    <th>Sentiment</th>
+                    <th>Confidence (%)</th>
+                </tr>
+            </thead>
+            <tbody id="historyTableBody">
+                {% for id, comment, username, sentiment, confidence, created_at in predictions %}
+                <tr data-comment="{{ comment|lower }}" data-username="{{ (username or 'not available')|lower }}" data-timestamp="{{ (created_at or 'not available')|lower }}" data-sentiment="{{ sentiment|lower }}">
+                    <td class="serial row-number">{{ loop.index }}</td>
+                    <td>{{ comment }}</td>
+                    <td class="username">{{ username or "Not Available" }}</td>
+                    <td class="timestamp">{{ created_at or "Not Available" }}</td>
+                    <td><span class="sentiment sentiment-{{ sentiment }}">{{ sentiment }}</span></td>
+                    <td>{{ confidence|confidence_percent }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">No stored predictions found yet.</div>
+        {% endif %}
+    </main>
+    <script>
+        const themeToggle = document.getElementById("themeToggle");
+        const savedTheme = localStorage.getItem("theme");
+        if (savedTheme === "dark") {
+            document.body.classList.add("dark-mode");
+            themeToggle.textContent = "Light Mode";
+        }
+
+        themeToggle.addEventListener("click", function(event) {
+            event.preventDefault();
+            document.body.classList.toggle("dark-mode");
+            const isDark = document.body.classList.contains("dark-mode");
+            localStorage.setItem("theme", isDark ? "dark" : "light");
+            themeToggle.textContent = isDark ? "Light Mode" : "Dark Mode";
+        });
+
+        const historySearch = document.getElementById("historySearch");
+        const sentimentFilter = document.getElementById("sentimentFilter");
+        const historyRows = Array.from(document.querySelectorAll("#historyTableBody tr"));
+
+        function filterHistoryRows() {
+            const query = historySearch.value.trim().toLowerCase();
+            const sentimentValue = sentimentFilter.value;
+            let visibleIndex = 0;
+
+            historyRows.forEach((row) => {
+                const haystack = [
+                    row.dataset.comment,
+                    row.dataset.username,
+                    row.dataset.timestamp
+                ].join(" ");
+                const matchesQuery = !query || haystack.includes(query);
+                const matchesSentiment = !sentimentValue || row.dataset.sentiment === sentimentValue;
+                const visible = matchesQuery && matchesSentiment;
+                row.style.display = visible ? "" : "none";
+                if (visible) {
+                    visibleIndex += 1;
+                    row.querySelector(".row-number").textContent = visibleIndex;
+                }
+            });
+        }
+
+        if (historySearch && sentimentFilter) {
+            historySearch.addEventListener("input", filterHistoryRows);
+            sentimentFilter.addEventListener("change", filterHistoryRows);
+        }
+    </script>
+</body>
+</html>

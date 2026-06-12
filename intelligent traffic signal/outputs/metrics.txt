@@ -1,0 +1,26 @@
+Sentiment Analysis Evaluation
+
+Training Pipeline:
+- Preprocessing: lowercase text and remove punctuation
+- Vectorizer: TF-IDF word features + TF-IDF character n-grams
+- Classifier: Logistic Regression
+- Tuned Logistic Regression: Accuracy=57.14%, Precision=57.14%, Recall=57.14%, F1=57.14%, CV Accuracy=43.97%
+
+Best Model Result:
+Best Model: Logistic Regression
+Best Parameters: {'classifier__C': 10.0, 'classifier__class_weight': 'balanced', 'tfidf__word_tfidf__max_df': 0.85, 'tfidf__word_tfidf__min_df': 1, 'tfidf__word_tfidf__ngram_range': (1, 1)}
+Accuracy: 57.14%
+Precision: 57.14%
+Recall: 57.14%
+F1-Score: 57.14%
+
+Classification Report:
+              precision    recall  f1-score   support
+
+    negative       0.57      0.57      0.57         7
+     neutral       0.71      0.71      0.71         7
+    positive       0.43      0.43      0.43         7
+
+    accuracy                           0.57        21
+   macro avg       0.57      0.57      0.57        21
+weighted avg       0.57      0.57      0.57        21

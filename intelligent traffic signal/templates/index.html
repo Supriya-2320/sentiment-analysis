@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis - E-Consultation Comments</title>
+    <style>
+        :root {
+            --bg-1: #eff6ff;
+            --bg-2: #f8fafc;
+            --card: rgba(255, 255, 255, 0.88);
+            --card-strong: #ffffff;
+            --ink: #0f172a;
+            --muted: #475569;
+            --accent: #2563eb;
+            --accent-2: #1d4ed8;
+            --line: #dbe7f3;
+            --shadow: 0 24px 60px rgba(37, 99, 235, 0.12);
+            --shadow-soft: 0 14px 34px rgba(15, 23, 42, 0.08);
+            --shadow-hover: 0 28px 70px rgba(37, 99, 235, 0.18);
+            --positive-bg: #dcfce7;
+            --positive-ink: #166534;
+            --negative-bg: #fee2e2;
+            --negative-ink: #991b1b;
+            --neutral-bg: #fef3c7;
+            --neutral-ink: #92400e;
+            
+            --pos-grad: linear-gradient(180deg, #f8fffb, #eefcf3);
+            --neg-grad: linear-gradient(180deg, #fff9f9, #fff1f2);
+            --neu-grad: linear-gradient(180deg, #fffef7, #fff9e8);
+        }
+
+        body.dark-mode {
+            --bg-1: #0f172a;
+            --bg-2: #111827;
+            --card: rgba(15, 23, 42, 0.88);
+            --card-strong: #172033;
+            --ink: #e5eefc;
+            --muted: #b2c0d8;
+            --line: #273449;
+            --shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+            --shadow-soft: 0 14px 34px rgba(2, 6, 23, 0.28);
+            
+            --pos-grad: linear-gradient(180deg, rgba(22, 101, 52, 0.2), rgba(22, 101, 52, 0.05));
+            --neg-grad: linear-gradient(180deg, rgba(153, 27, 27, 0.2), rgba(153, 27, 27, 0.05));
+            --neu-grad: linear-gradient(180deg, rgba(146, 64, 14, 0.2), rgba(146, 64, 14, 0.05));
+        }
+
+        body:not(.dark-mode) {
+            --ink: #0f172a;
+            --muted: #475569;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(96, 165, 250, 0.35) 0, transparent 28%),
+                radial-gradient(circle at bottom right, rgba(45, 212, 191, 0.18) 0, transparent 24%),
+                linear-gradient(135deg, var(--bg-1), var(--bg-2));
+            color: var(--ink);
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 28px;
+        }
+
+        .card {
+            width: min(760px, 100%);
+            background: var(--card);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            padding: 38px;
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: clamp(2rem, 3.2vw, 3rem);
+            line-height: 1.1;
+        }
+
+        p {
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .top-links {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 18px 0 8px;
+        }
+
+        .top-links a {
+            text-decoration: none;
+            color: var(--accent);
+            font-weight: 700;
+            background: rgba(37, 99, 235, 0.08);
+            border: 1px solid rgba(37, 99, 235, 0.12);
+            padding: 11px 15px;
+            border-radius: 999px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .top-links a:hover {
+            transform: translateY(-1px);
+            background: rgba(37, 99, 235, 0.12);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.14);
+        }
+
+        .theme-toggle {
+            margin-left: auto;
+        }
+
+        .form-panel {
+            margin-top: 22px;
+            padding: 22px;
+            border-radius: 20px;
+            background: var(--card-strong);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .auth-banner {
+            margin-top: 20px;
+            padding: 16px 18px;
+            border-radius: 18px;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            color: #9a3412;
+        }
+
+        .welcome {
+            margin-top: 16px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: #eef4ff;
+            border: 1px solid #c7d2fe;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+
+        .model-info {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+        }
+
+        .info-card {
+            padding: 18px 20px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: var(--card-strong);
+            box-shadow: var(--shadow-soft);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 38px rgba(15, 23, 42, 0.1);
+        }
+
+        .info-card span {
+            display: block;
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+        }
+
+        .info-card strong {
+            font-size: 1.05rem;
+            color: var(--ink);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            margin-top: 4px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            font: inherit;
+            resize: vertical;
+            background: var(--card-strong);
+            color: var(--ink);
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+        }
+
+        body:not(.dark-mode) h1,
+        body:not(.dark-mode) .card,
+        body:not(.dark-mode) .form-panel,
+        body:not(.dark-mode) .upload-panel,
+        body:not(.dark-mode) .info-card,
+        body:not(.dark-mode) .result,
+        body:not(.dark-mode) .label,
+        body:not(.dark-mode) .meta,
+        body:not(.dark-mode) textarea {
+            color: #0f172a;
+        }
+
+        body:not(.dark-mode) p,
+        body:not(.dark-mode) .info-card span,
+        body:not(.dark-mode) .file-input,
+        body:not(.dark-mode) textarea::placeholder {
+            color: #475569;
+        }
+
+        textarea:focus {
+            border-color: rgba(37, 99, 235, 0.55);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        }
+
+        .button-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        button {
+            padding: 12px 22px;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.01em;
+            box-shadow: 0 14px 28px rgba(37, 99, 235, 0.22);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 34px rgba(37, 99, 235, 0.26);
+        }
+
+        button[value="clear"] {
+            background: transparent;
+            color: var(--ink);
+            border: 1px solid var(--line);
+            box-shadow: none;
+        }
+
+        button[value="clear"]:hover {
+            background: rgba(37, 99, 235, 0.08);
+        }
+
+        .result {
+            margin-top: 22px;
+            padding: 22px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: var(--card-strong);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .error {
+            margin-top: 18px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            border: 1px solid #fecaca;
+            background: #fff1f2;
+            color: #991b1b;
+            font-weight: 600;
+        }
+
+        .csv-error {
+            margin-top: 16px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            border: 1px solid #fdba74;
+            background: #fff7ed;
+            color: #9a3412;
+            font-weight: 600;
+        }
+
+        .tag {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .sentiment-positive {
+            background: var(--pos-grad);
+        }
+
+        .sentiment-positive .tag {
+            background: var(--positive-bg);
+            color: var(--positive-ink);
+        }
+
+        .sentiment-negative {
+            background: var(--neg-grad);
+        }
+
+        .sentiment-negative .tag {
+            background: var(--negative-bg);
+            color: var(--negative-ink);
+        }
+
+        .sentiment-neutral {
+            background: var(--neu-grad);
+        }
+
+        .sentiment-neutral .tag {
+            background: var(--neutral-bg);
+            color: var(--neutral-ink);
+        }
+
+        .meta {
+            margin-top: 10px;
+            font-size: 0.98rem;
+            color: var(--ink);
+        }
+
+        .label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .upload-panel {
+            margin-top: 20px;
+            padding: 22px;
+            border-radius: 20px;
+            background: var(--card-strong);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px dashed var(--line);
+            border-radius: 16px;
+            background: rgba(37, 99, 235, 0.05);
+            color: var(--muted);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .file-input:hover {
+            border-color: rgba(37, 99, 235, 0.4);
+            background: rgba(37, 99, 235, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>Sentiment Analysis of E-Consultation Comments</h1>
+        <p>Enter a public feedback comment below. The machine learning model will classify it as positive, negative, or neutral.</p>
+        <div class="top-links">
+            <a href="/history">View Stored Comments</a>
+            <a href="/dashboard">View Dashboard</a>
+            {% if session.get("user_id") %}
+            <a href="/logout">Logout</a>
+            {% else %}
+            <a href="/login">Login</a>
+            <a href="/register">Register</a>
+            {% endif %}
+            <a href="#" class="theme-toggle" id="themeToggle">Dark Mode</a>
+        </div>
+
+        <div class="model-info">
+            <div class="info-card">
+                <span>Current Model</span>
+                <strong>{{ model_info.model_name }}</strong>
+            </div>
+            <div class="info-card">
+                <span>Model Accuracy</span>
+                <strong>{{ model_info.accuracy }}</strong>
+            </div>
+        </div>
+
+        {% if session.get("user_id") %}
+        <div class="welcome">Logged in as <strong>{{ session.get("username") }}</strong></div>
+        <div class="form-panel">
+            <form method="post">
+                <label class="label" for="comment">Enter Comment</label>
+                <textarea id="comment" name="comment" placeholder="Type a comment here...">{{ comment }}</textarea>
+                <div class="button-row">
+                    <button type="submit" name="action" value="analyze">Analyze Comment</button>
+                    <button type="submit" name="action" value="clear">Clear</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="upload-panel">
+            <form method="post" action="/batch" enctype="multipart/form-data">
+                <label class="label" for="csv_file">Upload CSV For Batch Analysis</label>
+                <input class="file-input" id="csv_file" name="csv_file" type="file" accept=".csv">
+                <div class="button-row">
+                    <button type="submit">Analyze CSV File</button>
+                    <button type="reset" name="action" value="clear">Clear</button>
+                </div>
+            </form>
+            {% if csv_error_message %}
+            <div class="csv-error">{{ csv_error_message }}</div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="auth-banner">
+            Please login or register first. Only logged-in users can submit comments for sentiment analysis.
+        </div>
+        {% endif %}
+
+        {% if error_message %}
+        <div class="error">{{ error_message }}</div>
+        {% endif %}
+
+        {% if sentiment %}
+        <section class="result {{ sentiment_class }}">
+            <strong>Prediction Result</strong>
+            <p><strong>Last comment:</strong> {{ submitted_comment }}</p>
+            <div class="tag">{{ sentiment }}</div>
+            <div class="meta"><strong>Confidence:</strong> {{ confidence|confidence_percent }}</div>
+        </section>
+        {% endif %}
+    </main>
+    <script>
+        const themeToggle = document.getElementById("themeToggle");
+        const savedTheme = localStorage.getItem("theme");
+        if (savedTheme === "dark") {
+            document.body.classList.add("dark-mode");
+            themeToggle.textContent = "Light Mode";
+        }
+
+        themeToggle.addEventListener("click", function(event) {
+            event.preventDefault();
+            document.body.classList.toggle("dark-mode");
+            const isDark = document.body.classList.contains("dark-mode");
+            localStorage.setItem("theme", isDark ? "dark" : "light");
+            themeToggle.textContent = isDark ? "Light Mode" : "Dark Mode";
+        });
+    </script>
+</body>
+</html>
